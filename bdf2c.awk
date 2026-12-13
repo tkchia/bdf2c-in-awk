@@ -300,13 +300,18 @@ function decl_specs( \
 
 function typedef_code_type (code_type)
 {
+  # (1) assume we have already included <stdint.h>
+  # (2) assume char8_t is undefined if <uchar.h> does not signal C23 compliance
   if (! NOUCHAR)
     {
       print "#if __STDC_HOSTED__ - 0"
       print "# include <uchar.h>"
+      print "# if __STDC_VERSION_UCHAR_H__ - 0 < 202311L"
+      print "typedef uint_least8_t char8_t;"
+      print "# endif"
       print "#else"
     }
-  # assume we have already included <stdint.h>
+  print "typedef uint_least8_t char8_t;"
   print "typedef uint_least16_t char16_t;"
   print "typedef uint_least32_t char32_t;"
   if (! NOUCHAR)
@@ -345,8 +350,12 @@ BEGIN {
 }
 
 (NR == 1) {
+  B = numericize_opt(B)
+  if (B && S != "")
+    error("cannot set B and S options together")
+
   H = numericize_opt(H)
-  S = numericize_opt(S)
+  S = numericize_opt(S, B ? 2 : 0)
   D = numericize_opt(D)
   R = numericize_opt(R)
   SPARSE = numericize_opt(SPARSE)
@@ -569,10 +578,19 @@ END {
     }
   print " */"
 
-  if (S >= 1)
+  if (S >= 2)
+    code_type = "char8_t"
+  else if (S >= 1)
     code_type = "char16_t"
-  else if (S > 0 && max_code <= hex("ffff"))
-    code_type = "char16_t"
+  else if (S > 0)
+    {
+      if (max_code <= hex("ff"))
+	code_type = "char8_t"
+      else if (max_code <= hex("ffff"))
+	code_type = "char16_t"
+      else
+	code_type = "char32_t"
+    }
   else
     code_type = "char32_t"
 

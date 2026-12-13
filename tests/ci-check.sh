@@ -44,8 +44,12 @@ for AWK in gawk mawk original-awk wak; do
   CHDR="$OUTDIR"/font.h
   COBJ="$OUTDIR"/font.o
   PROG="$OUTDIR"/main
-  for WCHR in "" "S=.5" "S=1"; do
-    for CSET in "" "NONASCII=0"; do
+  for CSET in "" "NONASCII=0"; do
+    WCHRS="S=.5 S=1"
+    if test "NONASCII=0" = "$CSET"; then
+      WCHRS="$WCHRS B=1"
+    fi
+    for WCHR in "" $WCHRS; do
       for HID in "" "HID=1"; do
 	for OFMT in "" "D=1" "R=1" "SPARSE=1"; do
 	  for UCHR in "" "NOUCHAR=1" "NOUCODE=1"; do
