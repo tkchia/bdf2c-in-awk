@@ -300,15 +300,19 @@ function decl_specs( \
 
 function typedef_code_type (code_type)
 {
-  print "#if __STDC_HOSTED__ - 0"
-  print "# include <uchar.h>"
-  print "#else"
-  print "# include <stdint.h>"
-  if (code_type == "char16_t")
-    print "typedef uint_least16_t char16_t;"
+  if (! NOUCHAR)
+    {
+      print "#if __STDC_HOSTED__ - 0"
+      print "# include <uchar.h>"
+      print "#else"
+      print "# include <stdint.h>"
+    }
   else
-    print "typedef uint_least32_t char32_t;"
-  print "#endif"
+    print "#include <stdint.h>"
+  print "typedef uint_least16_t char16_t;"
+  print "typedef uint_least32_t char32_t;"
+  if (! NOUCHAR)
+    print "#endif"
 }
 
 function make_macro (ident)
@@ -316,6 +320,16 @@ function make_macro (ident)
   print "#ifndef " ident
   print "# define " ident " " ident
   print "#endif"
+}
+
+# Convert the option value VAL to a numeric value, with default value DEFLT
+# if unspecified.
+function numericize_opt(val, deflt)
+{
+  if (deflt != 0 && val == "")
+    val = deflt
+  val += 0
+  return val
 }
 
 BEGIN {
@@ -333,43 +347,32 @@ BEGIN {
 }
 
 (NR == 1) {
-  H += 0
-  S += 0
-  D += 0
-  R += 0
-  SPARSE += 0
-  COSMO += 0
-  HID += 0
+  H = numericize_opt(H)
+  S = numericize_opt(S)
+  D = numericize_opt(D)
+  R = numericize_opt(R)
+  SPARSE = numericize_opt(SPARSE)
+  COSMO = numericize_opt(COSMO)
+  NOUCODE = numericize_opt(NOUCODE)
+  NOUCHAR = numericize_opt(NOUCHAR, NOUCODE)
+  HID = numericize_opt(HID)
+
   if (D && R)
     error("cannot enable D and R options together")
   if ((D || R) && SPARSE)
     error("cannot enable D-or-R and SPARSE options together")
-  if (NONASCII == "")
-    NONASCII = 1
-  NONASCII += 0
-  if (NONCP437 == "")
-    NONCP437 = 1
-  NONCP437 += 0
-  if (NONWGL4 == "")
-    NONWGL4 = 1
-  NONWGL4 += 0
-  if (PUA == "")
-    PUA = 1
-  PUA += 0
-  if (S >= 1)
-    SP = 0
-  else
-    {
-      if (SP == "")
-	SP = 1
-      SP += 0
-    }
-  if (BRAILLE == "")
-    BRAILLE = 1
-  BRAILLE += 0
+
+  NONASCII = numericize_opt(NONASCII, 1)
+  NONCP437 = numericize_opt(NONCP437, 1)
+  NONWGL4 = numericize_opt(NONWGL4, 1)
+  PUA = numericize_opt(PUA, 1)
+  SP = numericize_opt(SP, S < 1)
+  BRAILLE = numericize_opt(BRAILLE, 1)
+
   reinit_copying()
   COPYING0 = hex(substr(COPYING, 3))
   COPYING = hex(COPYING)
+
   new_char()
 }
 

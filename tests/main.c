@@ -8,7 +8,12 @@
 #undef NDEBUG
 #include <assert.h>
 #include <stddef.h>
-#include <uchar.h>
+#ifndef NOUCHAR
+# include <uchar.h>
+#else
+/* Under GCC, detect if our font file tries to include <uchar.h> itself. */
+# pragma GCC poison mbrtoc8 c8rtomb mbrtoc16 c16rtomb mbrtoc32 c32rtomb
+#endif
 #ifdef CHDR
 # include CHDR
 #else

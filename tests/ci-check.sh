@@ -48,50 +48,66 @@ for AWK in gawk mawk original-awk wak; do
     for CSET in "" "NONASCII=0"; do
       for HID in "" "HID=1"; do
 	for OFMT in "" "D=1" "R=1" "SPARSE=1"; do
-	  verbose rm -rf "$CSRC" "$CHDR" "$COBJ"
-	  verbose -o "$CSRC" \
-		  "$AWK" -f ./bdf2c.awk $WCHR $OFMT $CSET $HID "$FONT"
-	  if test \! -s "$CSRC"; then
-	    fail "bad .c output!"
-	  fi
-	  verbose -o "$CHDR" \
-		  "$AWK" -f ./bdf2c.awk $WCHR $OFMT $CSET $HID H=1 "$FONT"
-	  if test \! -s "$CHDR"; then
-	    fail "bad .h output!"
-	  fi
-	  for CC in gcc chibicc kefir; do
-	    verbose rm -rf "$COBJ"
-	    verbose "$CC" -I. -c -O -o "$COBJ" "$CSRC"
-	    verbose rm -rf "$COBJ"
-	    # As of writing (Sep 2025), chibicc knows about -ffreestanding
-	    # but ignores it...
-	    verbose "$CC" -I. -c -O -ffreestanding -o "$COBJ" "$CSRC"
-	    verbose rm -rf "$PROG"
-	    DCSET=
-	    if test "NONASCII=0" = "$CSET"
-	      then DCSET=-DASCII; fi
-	    verbose "$CC" -I. -DCHDR="\"$CHDR\"" $DCSET -O -o "$PROG" \
-		    tests/main.c "$CSRC"
-	    verbose "$PROG"
+	  for UCHR in "" "NOUCHAR=1" "NOUCODE=1"; do
+	    verbose rm -rf "$CSRC" "$CHDR" "$COBJ"
+	    verbose -o "$CSRC" \
+		    "$AWK" -f ./bdf2c.awk $WCHR $UCHR $OFMT $CSET $HID "$FONT"
+	    if test \! -s "$CSRC"; then
+	      fail "bad .c output!"
+	    fi
+	    verbose -o "$CHDR" \
+		    "$AWK" -f ./bdf2c.awk \
+			   $WCHR $UCHR $OFMT $CSET $HID H=1 "$FONT"
+	    if test \! -s "$CHDR"; then
+	      fail "bad .h output!"
+	    fi
+	    if test "NOUCODE=1" = "$UCHR"; then
+	      # For alias options, we can probably skip some tests...
+	      CCLIST="gcc kefir"
+	    else
+	      CCLIST="gcc chibicc kefir"
+	    fi
+	    for CC in $CCLIST; do
+	      verbose rm -rf "$COBJ"
+	      verbose "$CC" -I. -c -O -o "$COBJ" "$CSRC"
+	      verbose rm -rf "$COBJ"
+	      # As of writing (Sep 2025), chibicc knows about -ffreestanding
+	      # but ignores it...
+	      verbose "$CC" -I. -c -O -ffreestanding -o "$COBJ" "$CSRC"
+	      verbose rm -rf "$PROG"
+	      DCSET=
+	      DUCHR=
+	      if test "NONASCII=0" = "$CSET"
+		then DCSET=-DASCII; fi
+	      if test -n "$UCHR"
+		then DUCHR=-DNOUCHAR; fi
+	      verbose "$CC" -I. -DCHDR="\"$CHDR\"" $DCSET $DUCHR -O \
+			    -o "$PROG" tests/main.c "$CSRC"
+	      verbose "$PROG"
+	    done
 	  done
-	done
-	for OFMT in "D=1 R=1" "D=1 SPARSE=1" "R=1 SPARSE=1"; do
-	  # These commands should yield an error...
-	  if verbose "$AWK" -f ./bdf2c.awk $WCHR $OFMT $CSET $HID "$FONT" \
-	      || verbose "$AWK" -f ./bdf2c.awk $WCHR $OFMT $CSET $HID H=1 \
-				"$FONT"; then
-	    fail "did not reject bad options!"
-	  fi
-	  pass "bad options rejected as expected"
-	done
-	for INTERNAL in "COPYING=CC0-1.0" "ADDR=https://example.com/"; do
-	  # ...as should these...
-	  if verbose "$AWK" -f ./bdf2c.awk $WCHR $INTERNAL $CSET $HID "$FONT" \
-	      || verbose "$AWK" -f ./bdf2c.awk $WCHR $INTERNAL $CSET $HID H=1 \
-				"$FONT"; then
-	    fail "FAIL: did not reject bad options!"
-	  fi
-	  pass "bad options rejected as expected"
+	  for OFMT in "D=1 R=1" "D=1 SPARSE=1" "R=1 SPARSE=1"; do
+	    # These commands should yield an error...
+	    if verbose "$AWK" -f ./bdf2c.awk \
+			      $WCHR $UCHR $OFMT $CSET $HID "$FONT" \
+		|| verbose "$AWK" -f ./bdf2c.awk \
+				  $WCHR $UCHR $OFMT $CSET $HID H=1 "$FONT"
+	    then
+	      fail "did not reject bad options!"
+	    fi
+	    pass "bad options rejected as expected"
+	  done
+	  for INTERNAL in "COPYING=CC0-1.0" "ADDR=https://example.com/"; do
+	    # ...as should these...
+	    if verbose "$AWK" -f ./bdf2c.awk \
+			      $WCHR $UCHR $INTERNAL $CSET $HID "$FONT" \
+		|| verbose "$AWK" -f ./bdf2c.awk \
+				  $WCHR $UCHR $INTERNAL $CSET $HID H=1 "$FONT"
+	    then
+	      fail "FAIL: did not reject bad options!"
+	    fi
+	    pass "bad options rejected as expected"
+	  done
 	done
       done
     done
