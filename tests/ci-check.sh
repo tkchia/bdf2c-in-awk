@@ -51,7 +51,7 @@ for AWK in gawk mawk original-awk wak; do
     fi
     for WCHR in "" $WCHRS; do
       for HID in "" "HID=1"; do
-	for OFMT in "" "D=1" "R=1" "SPARSE=1"; do
+	for OFMT in "" "D=1" "R=1" "ONEARRAY=1" "SPARSE=1"; do
 	  for UCHR in "" "NOUCHAR=1" "NOUCODE=1"; do
 	    verbose rm -rf "$CSRC" "$CHDR" "$COBJ"
 	    verbose -o "$CSRC" \
@@ -65,7 +65,7 @@ for AWK in gawk mawk original-awk wak; do
 	    if test \! -s "$CHDR"; then
 	      fail "bad .h output!"
 	    fi
-	    if test "NOUCODE=1" = "$UCHR"; then
+	    if test "NOUCODE=1" = "$UCHR" -o "SPARSE=1" = "$OFMT"; then
 	      # For alias options, we can probably skip some tests...
 	      CCLIST="gcc kefir"
 	    else
@@ -90,7 +90,7 @@ for AWK in gawk mawk original-awk wak; do
 	      verbose "$PROG"
 	    done
 	  done
-	  for OFMT in "D=1 R=1" "D=1 SPARSE=1" "R=1 SPARSE=1"; do
+	  for OFMT in "D=1 R=1" "D=1 ONEARRAY=1" "R=1 ONEARRAY=1"; do
 	    # These commands should yield an error...
 	    if verbose "$AWK" -f ./bdf2c.awk \
 			      $WCHR $UCHR $OFMT $CSET $HID "$FONT" \

@@ -329,7 +329,7 @@ function make_macro (ident)
 # if unspecified.
 function numericize_opt(val, deflt)
 {
-  if (deflt != 0 && val == "")
+  if (deflt != "" && val == "")
     val = deflt
   val += 0
   return val
@@ -359,6 +359,7 @@ BEGIN {
   D = numericize_opt(D)
   R = numericize_opt(R)
   SPARSE = numericize_opt(SPARSE)
+  ONEARRAY = numericize_opt(ONEARRAY, SPARSE)
   COSMO = numericize_opt(COSMO)
   NOUCODE = numericize_opt(NOUCODE)
   NOUCHAR = numericize_opt(NOUCHAR, NOUCODE)
@@ -366,8 +367,8 @@ BEGIN {
 
   if (D && R)
     error("cannot enable D and R options together")
-  if ((D || R) && SPARSE)
-    error("cannot enable D-or-R and SPARSE options together")
+  if ((D || R) && ONEARRAY)
+    error("cannot enable D-or-R and ONEARRAY options together")
 
   NONASCII = numericize_opt(NONASCII, 1)
   NONCP437 = numericize_opt(NONCP437, 1)
@@ -611,7 +612,7 @@ END {
 	}
 
       specs = decl_specs()
-      if (SPARSE)
+      if (ONEARRAY)
 	print "#define FONT_" toupper(N) "_GLYPHS " (max_code - min_code + 1)
       else
 	print "#define FONT_" toupper(N) "_GLYPHS " n_codes
@@ -620,7 +621,7 @@ END {
       print "#define FONT_" toupper(N) "_WIDTH " max_width
       print "#define FONT_" toupper(N) "_WIDTH_BYTES " max_width_bytes
       print "#define FONT_" toupper(N) "_HEIGHT " max_height
-      if (SPARSE)
+      if (ONEARRAY)
 	{
 	  print "#define FONT_" toupper(N) "_DIRECT_OFFSET " min_code
 	  print "extern const " specs " uint8_t " X "font_" N "_direct" \
@@ -663,7 +664,7 @@ END {
 
       specs = decl_specs()
 
-      if (SPARSE)
+      if (ONEARRAY)
 	{
 	  print "const " specs " uint8_t " X "font_" N "_direct" \
 		"[" (max_code - min_code + 1) "]" \
