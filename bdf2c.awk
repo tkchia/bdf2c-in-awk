@@ -305,10 +305,8 @@ function typedef_code_type (code_type)
       print "#if __STDC_HOSTED__ - 0"
       print "# include <uchar.h>"
       print "#else"
-      print "# include <stdint.h>"
     }
-  else
-    print "#include <stdint.h>"
+  # assume we have already included <stdint.h>
   print "typedef uint_least16_t char16_t;"
   print "typedef uint_least32_t char32_t;"
   if (! NOUCHAR)
@@ -590,9 +588,8 @@ END {
       print "#define H_FONT_" toupper(N)
       if (!COSMO)
 	{
-	  print "#include <stdint.h>"
-	  if (!SPARSE)
-	    typedef_code_type(code_type)
+	  print "#include <stdint.h>"  # needed for uint8_t below!
+	  typedef_code_type(code_type)
 	}
 
       specs = decl_specs()
