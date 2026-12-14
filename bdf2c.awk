@@ -301,10 +301,20 @@ function decl_specs( \
 function typedef_code_type (code_type)
 {
   # (1) assume we have already included <stdint.h>
-  # (2) assume char8_t is undefined if <uchar.h> does not signal C23 compliance
+  # (2) do not assume <uchar.h> is present even if __STDC_HOSTED__ indicates
+  #	a hosted implementation -- arm-none-eabi-gcc 13.2.1 lacks <uchar.h>
+  # (3) arm-none-eabi-gcc also happens to define __USES_INITFINI__ (for
+  #	Newlib use), & not define __STDC_ISO_10646__, so we can probably use
+  #	these to guess if the toolchain is likely to provide the full set of
+  #	hosted C library facilities
+  #	(alternatively, we could use the less portable __has_include...)
+  # (4) lastly, assume char8_t is undefined, if <uchar.h> does not signal
+  #	C23 compliance
   if (! NOUCHAR)
     {
-      print "#if __STDC_HOSTED__ - 0"
+      print "#if __STDC_HOSTED__ - 0 \\"
+      print "    && (! defined __USES_INITFINI__ " \
+		     "|| defined __STDC_ISO_10646__)"
       print "# include <uchar.h>"
       print "# if __STDC_VERSION_UCHAR_H__ - 0 < 202311L"
       print "typedef uint_least8_t char8_t;"
