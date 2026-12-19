@@ -298,7 +298,22 @@ function decl_specs( \
   return specs
 }
 
-function typedef_code_type (code_type)
+function typedef_code_types_via_uchar_h()
+{
+  print "# include <uchar.h>"
+  print "# if __STDC_VERSION_UCHAR_H__ - 0 < 202311L"
+  print "typedef uint_least8_t char8_t;"
+  print "# endif"
+}
+
+function typedef_code_types_via_stdint_h()
+{
+  print "typedef uint_least8_t char8_t;"
+  print "typedef uint_least16_t char16_t;"
+  print "typedef uint_least32_t char32_t;"
+}
+
+function typedef_code_types()
 {
   # (1) assume we have already included <stdint.h>
   # (2) do not assume <uchar.h> is present even if __STDC_HOSTED__ indicates
@@ -315,15 +330,10 @@ function typedef_code_type (code_type)
       print "#if __STDC_HOSTED__ - 0 \\"
       print "    && (! defined __USES_INITFINI__ " \
 		     "|| defined __STDC_ISO_10646__)"
-      print "# include <uchar.h>"
-      print "# if __STDC_VERSION_UCHAR_H__ - 0 < 202311L"
-      print "typedef uint_least8_t char8_t;"
-      print "# endif"
+      typedef_code_types_via_uchar_h()
       print "#else"
     }
-  print "typedef uint_least8_t char8_t;"
-  print "typedef uint_least16_t char16_t;"
-  print "typedef uint_least32_t char32_t;"
+  typedef_code_types_via_stdint_h()
   if (! NOUCHAR)
     print "#endif"
 }
@@ -618,7 +628,7 @@ END {
       if (!COSMO)
 	{
 	  print "#include <stdint.h>"  # needed for uint8_t below!
-	  typedef_code_type(code_type)
+	  typedef_code_types()
 	}
 
       specs = decl_specs()
@@ -689,7 +699,7 @@ END {
 	}
       else
 	{
-	  typedef_code_type(code_type)
+	  typedef_code_types()
 	  if (R)
 	    {
 	      print "const " specs " " range_type " " \
