@@ -21,17 +21,17 @@ On default, `bdf2c.awk` outputs an array of `char32_t` Unicode code points, alon
 | `R=1`           | Output an array of code point ranges, instead of an array of code points.
 | `ONEARRAY=1`    | Output only a single — likely sparse — array of glyphs, indexed by code point (minus offset).
 | `SPARSE=1`      | Same as `ONEARRAY=1`.
-| \*              | \*
+|   * * *         |   * * *
 | `COSMO=1`       | In the output, do not `#include` standard headers such as `<stdint.h>`.  This is for compatibility with the [Cosmopolitan](https://github.com/jart/cosmopolitan) project.
 | `NOUCHAR=1`     | In the output, do not try to use `<uchar.h>` to obtain the `char16_t` or `char32_t` wide character code type.
 | `NOUCODE=1`     | Same as `NOUCHAR=0`.
-| \*              | \*
+|   * * *         |   * * *
 | `N=`_font-name_ | Set the font name to use when defining the C constants.  _font-name_ should comprise C identifier characters.
 | `X=`_prefix_    | Prefix for externally visible C identifiers.  _prefix_ should comprise C identifier characters.
 | `SCN=`_section_ | Add a GNU-style `__attribute__` to place the font data in the given object file section.
 | `HID=1`         | Add a GNU-style `__attribute__` to specify ["hidden visibility"](https://gcc.gnu.org/wiki/Visibility) for the font data.  This is useful if the font will be part of a code library, and will only be used internally within the library.
 | `C=`_comments_  | Extra comments to include in C code.
-| \*              | \*
+|   * * *         |   * * *
 | `NONASCII=0`    | Exclude all glyphs not in the printable ASCII range.
 | `NONCP437=0`    | Exclude glyphs which do not map easily to the classical Code Page 437 character set ([1](https://learn.microsoft.com/en-us/previous-versions/cc195060(v=msdn.10)?redirectedfrom=MSDN), [2](https://www.unicode.org/Public/MAPPINGS/VENDORS/MISC/IBMGRAPH.TXT)).
 | `NONWGL4=0`     | Exclude (most) glyphs not in Microsoft's [Windows Glyph List 4](https://learn.microsoft.com/en-us/typography/opentype/otspec180/wgl4).

@@ -197,7 +197,8 @@ function reinit_copying()
   if (hex(COPYING2) % hex(COPYING) != 0 ||
       hex(COPYING) % hex(COPYING2) != 0 ||
       hex(ADDR2) % hex(ADDR) != 0 ||
-      hex(ADDR) % hex(ADDR2) != 0)
+      hex(ADDR) % hex(ADDR2) != 0 ||
+      n_comment_lines < 0)
     error("stop X; start Y!")
 }
 
@@ -304,6 +305,7 @@ function typedef_code_types_via_uchar_h()
   print "# if __STDC_VERSION_UCHAR_H__ - 0 < 202311L"
   print "typedef uint_least8_t char8_t;"
   print "# endif"
+  return 4
 }
 
 function typedef_code_types_via_stdint_h()
@@ -311,9 +313,11 @@ function typedef_code_types_via_stdint_h()
   print "typedef uint_least8_t char8_t;"
   print "typedef uint_least16_t char16_t;"
   print "typedef uint_least32_t char32_t;"
+  return 3
 }
 
-function typedef_code_types()
+function typedef_code_types( \
+			    n)
 {
   # (1) assume we have already included <stdint.h>
   # (2) do not assume <uchar.h> is present even if __STDC_HOSTED__ indicates
@@ -325,17 +329,33 @@ function typedef_code_types()
   #	(alternatively, we could use the less portable __has_include...)
   # (4) lastly, assume char8_t is undefined, if <uchar.h> does not signal
   #	C23 compliance
-  if (! NOUCHAR)
+  if (NOUCHAR)
     {
-      print "#if __STDC_HOSTED__ - 0 \\"
-      print "    && (! defined __USES_INITFINI__ " \
-		     "|| defined __STDC_ISO_10646__)"
-      typedef_code_types_via_uchar_h()
-      print "#else"
+      n = typedef_code_types_via_stdint_h()
+      print "#if " (n_comment_lines + n + 1) " > __LINE__"
+      print "# define uint8_t register"
+      print "#endif"
     }
-  typedef_code_types_via_stdint_h()
-  if (! NOUCHAR)
-    print "#endif"
+  else
+    {
+      print "#if defined __has_include"
+      print "# if __has_include (<uchar.h>)"
+      n  = 2 + typedef_code_types_via_uchar_h()
+      print "# else"
+      n += 1 + typedef_code_types_via_stdint_h()
+      print "# endif"
+      print "#elif __STDC_HOSTED__ - 0 \\"
+      print "      && (! defined __USES_INITFINI__ " \
+		      "|| defined __STDC_ISO_10646__)"
+      n += 3 + typedef_code_types_via_uchar_h()
+      print "#else"
+      n += 1 + typedef_code_types_via_stdint_h()
+      print "#endif"
+      ++n
+      print "#if __LINE__ < " (n_comment_lines + n + 1)
+      print "# define uint8_t register"
+      print "#endif"
+    }
 }
 
 function make_macro (ident)
@@ -355,6 +375,11 @@ function numericize_opt(val, deflt)
   return val
 }
 
+function count_nl(stuff)
+{
+  return gsub(/\n/, "\n", stuff)
+}
+
 BEGIN {
   init_copying()
   init_stdin()
@@ -365,6 +390,7 @@ BEGIN {
   max_width_bytes = 0
   max_height = 0
   comments = ""
+  n_comment_lines = 0
   max_code = 0
   min_code = ""
 }
@@ -584,10 +610,12 @@ END {
   print " *"
   print " * Command line arguments:"
   print " *" args
+  n_comment_lines += 5 + count_nl(args)
   if (comments != "")
     {
       print " * "
       print " * Font information:" comments
+      n_comment_lines += 2 + count_nl(comments)
     }
   if (C != "")
     {
@@ -596,8 +624,10 @@ END {
       print " * "
       print " * Extra comments:"
       print " * + " C
+      n_comment_lines += 3 + count_nl(C)
     }
   print " */"
+  ++n_comment_lines
 
   if (S >= 2)
     code_type = "char8_t"
